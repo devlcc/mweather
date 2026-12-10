@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>澳門現時及七日天氣預報</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 Inter 字體 -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #334155;
+        }
+        /* 直書標題樣式 */
+        .vertical-title {
+            writing-mode: vertical-rl;
+            text-orientation: upright;
+            letter-spacing: 0.35em;
+        }
+        /* 氣象站滑動面板防選取與觸控設定 */
+        .swipe-panel {
+            touch-action: pan-y;
+            user-select: none;
+            -webkit-user-select: none;
+            cursor: grab;
+        }
+        .swipe-panel:active {
+            cursor: grabbing;
+        }
+    </style>
+</head>
+<body class="bg-slate-700 text-white min-h-screen flex flex-col items-center justify-start sm:justify-center px-3 py-3 sm:p-6">
+
+    <!-- 手機與桌面統一使用圓角區塊與獨立卡片間距 -->
+    <div class="w-full max-w-xl space-y-3.5 sm:space-y-4">
+
+        <!-- ========================================================= -->
+        <!-- 1. 即時天氣區                                               -->
+        <!-- ========================================================= -->
+        <section class="w-full bg-[#157472] rounded-2xl shadow-xl p-4 sm:p-6 border border-[#248f8c]">
+            <!-- 1.1 頂部氣象站更新時間: YYYY年MM月DD日 星期X HH:mm -->
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <div id="station-update-time" class="text-sm sm:text-base text-teal-50 font-medium tracking-wide">
+                    載入更新時間中...
+                </div>
+                <span id="data-source-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-teal-950/50 text-teal-100 border border-teal-300/25 shrink-0">
+                    連線中
+                </span>
+            </div>
+
+            <!-- 1.2 下方分為左、右兩欄 -->
+            <div class="grid grid-cols-10 gap-4 sm:gap-4 items-stretch">
+
+                <!-- 1.2.1 左欄：天氣圖片、天氣狀況、UV、空氣質量 -->
+                <div class="col-span-2 sm:col-span-2 flex flex-col items-center justify-between py-1.5">
+                    <!-- 天氣圖片 + 天氣狀況 -->
+                    <div class="flex flex-col items-center">
+                        <div class="w-16 h-16 sm:w-20 sm:h-20 bg-white rounded-2xl shadow-md flex items-center justify-center p-2">
+                            <img id="current-weather-icon" src="https://cdn.dsmg.gov.mo/assets/icons/c02.png" alt="天氣圖示" class="w-full h-full object-contain">
+                        </div>
+                        <div id="current-weather-desc" class="mt-1.5 text-xs sm:text-sm text-teal-50 font-semibold text-center leading-tight">
+                            --
+                        </div>
+                    </div>
+
+                    <!-- UV 圖示 -->
+                    <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-lg overflow-hidden shadow-sm bg-slate-900/25 flex items-center justify-center my-1.5">
+                        <img id="current-uvi-icon" src="https://cdn.dsmg.gov.mo/assets/uv/UVIndex00.jpg" alt="紫外線指數" class="w-full h-full object-contain">
+                    </div>
+
+                    <!-- 空氣質量圖示 -->
+                    <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-lg overflow-hidden shadow-sm bg-black flex items-center justify-center">
+                        <img id="current-aqi-icon" src="https://www.smg.gov.mo/icons/iqa/images/c_moderate.png" alt="空氣質量指數" class="w-full h-full object-contain">
+                    </div>
+                </div>
+
+                <!-- 1.2.2 右欄：兩個獨立可左右滑動切換的氣象站 Panel -->
+                <div class="col-span-8 sm:col-span-8 flex flex-col justify-between gap-2">
+                    <!-- 上方 Panel（預設：外港） -->
+                    <div id="station-panel-top" class="swipe-panel bg-[#105f5d]/85 hover:bg-[#105f5d] transition-colors rounded-xl p-2 sm:p-3.5 border border-teal-300/25 shadow-inner" title="左右滑動切換氣象站">
+                        <div class="flex justify-center mb-1.5">
+                            <span id="top-station-name" class="px-4 py-0.5 bg-[#f59e0b] text-slate-950 font-bold text-xs sm:text-sm rounded-full shadow-sm">
+                                外港
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-3 items-center text-center gap-1">
+                            <!-- 溫度 + 體感 -->
+                            <div class="flex flex-col items-center justify-center">
+                                <div class="flex items-baseline justify-center leading-none">
+                                    <span id="top-station-temp" class="text-4xl sm:text-3xl font-bold text-white">--</span>
+                                    <span class="text-xs sm:text-sm text-teal-100 ml-0.5">°C</span>
+                                </div>
+                                <span id="top-station-feels" class="mt-1 text-xs sm:text-sm text-teal-50 font-medium truncate max-w-full">--</span>
+                            </div>
+                            <!-- 濕度 + 雨量 -->
+                            <div class="flex flex-col items-center justify-center border-x border-teal-200/30 px-1">
+                                <div class="flex items-baseline justify-center leading-none">
+                                    <span id="top-station-rh" class="text-4xl sm:text-3xl font-bold text-white">--</span>
+                                    <span class="text-xs sm:text-sm text-teal-100 ml-0.5">%</span>
+                                </div>
+                                <span id="top-station-rain" class="mt-1 text-xs sm:text-sm text-teal-50 font-medium whitespace-nowrap">--mm</span>
+                            </div>
+                            <!-- 風速級別 + 風向 + 風速 -->
+                            <div class="flex flex-col items-center justify-center leading-tight">
+                                <span id="top-station-wind-level" class="text-[11px] sm:text-xs text-teal-100/90 font-medium truncate max-w-full">--</span>
+                                <span id="top-station-wind-dir" class="text-s sm:text-base font-bold text-white my-0.5 truncate max-w-full">--</span>
+                                <span id="top-station-wind-speed" class="text-xs sm:text-sm text-teal-50 font-medium whitespace-nowrap">-- km/h</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 下方 Panel（預設：大潭山） -->
+                    <div id="station-panel-bottom" class="swipe-panel bg-[#105f5d]/85 hover:bg-[#105f5d] transition-colors rounded-xl p-2 sm:p-3.5 border border-teal-300/25 shadow-inner" title="左右滑動切換氣象站">
+                        <div class="flex justify-center mb-1.5">
+                            <span id="bottom-station-name" class="px-4 py-0.5 bg-[#f59e0b] text-slate-950 font-bold text-xs sm:text-sm rounded-full shadow-sm">
+                                大潭山
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-3 items-center text-center gap-1">
+                            <!-- 溫度 + 體感 -->
+                            <div class="flex flex-col items-center justify-center">
+                                <div class="flex items-baseline justify-center leading-none">
+                                    <span id="bottom-station-temp" class="text-4xl sm:text-3xl font-bold text-white">--</span>
+                                    <span class="text-xs sm:text-sm text-teal-100 ml-0.5">°C</span>
+                                </div>
+                                <span id="bottom-station-feels" class="mt-1 text-xs sm:text-sm text-teal-50 font-medium truncate max-w-full">--</span>
+                            </div>
+                            <!-- 濕度 + 雨量 -->
+                            <div class="flex flex-col items-center justify-center border-x border-teal-200/30 px-1">
+                                <div class="flex items-baseline justify-center leading-none">
+                                    <span id="bottom-station-rh" class="text-4xl sm:text-3xl font-bold text-white">--</span>
+                                    <span class="text-xs sm:text-sm text-teal-100 ml-0.5">%</span>
+                                </div>
+                                <span id="bottom-station-rain" class="mt-1 text-xs sm:text-sm text-teal-50 font-medium whitespace-nowrap">--mm</span>
+                            </div>
+                            <!-- 風速級別 + 風向 + 風速 -->
+                            <div class="flex flex-col items-center justify-center leading-tight">
+                                <span id="bottom-station-wind-level" class="text-[11px] sm:text-xs text-teal-100/90 font-medium truncate max-w-full">--</span>
+                                <span id="bottom-station-wind-dir" class="text-s sm:text-base font-bold text-white my-0.5 truncate max-w-full">--</span>
+                                <span id="bottom-station-wind-speed" class="text-xs sm:text-sm text-teal-50 font-medium whitespace-nowrap">-- km/h</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 2. 特別提示區                                               -->
+        <!-- ========================================================= -->
+        <section id="warnings-section" class="w-full bg-[#157472] rounded-2xl shadow-xl px-4 py-3 sm:px-6 sm:py-4 border border-[#248f8c] hidden">
+            <div id="warnings-container" class="flex flex-wrap items-center justify-center gap-3"></div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 3. 天氣概況區                                               -->
+        <!-- ========================================================= -->
+        <section class="w-full bg-[#157472] rounded-2xl shadow-xl p-4 sm:p-6 border border-[#248f8c] space-y-3">
+            <!-- 今日天氣概況 -->
+            <div class="text-sm sm:text-sm leading-relaxed text-teal-50">
+                <span class="inline-block px-2 py-0.5 mr-1.5 bg-[#f59e0b] text-slate-950 font-bold rounded-full align-baseline">今日</span>
+                <span id="situation-today">載入中...</span>
+            </div>
+            <!-- 明日天氣概況 -->
+            <div class="text-sm sm:text-sm leading-relaxed text-teal-50">
+                <span class="inline-block px-2 py-0.5 mr-1.5 bg-[#f59e0b] text-slate-950 font-bold rounded-full align-baseline">明日</span>
+                <span id="situation-tomorrow">載入中...</span>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 4. 七日天氣預報區                                           -->
+        <!-- ========================================================= -->
+        <section class="w-full bg-slate-800 rounded-2xl shadow-2xl p-3 sm:p-6 border border-slate-600">
+            <h2 class="text-xl sm:text-2xl font-bold mb-4 text-slate-100 tracking-wide">七日天氣預報</h2>
+
+            <!-- SVG 雙折線圖表 -->
+            <div class="relative w-full overflow-hidden bg-slate-800/80 rounded-xl p-1 sm:p-2">
+                <svg viewBox="0 0 420 340" class="w-full h-auto select-none" preserveAspectRatio="xMidYMid meet">
+                    <line x1="38" y1="50" x2="405" y2="50" stroke="#475569" stroke-dasharray="3,3" stroke-width="1" />
+                    <text x="30" y="55" fill="#94a3b8" font-size="11" text-anchor="end" id="y-label-high">39</text>
+
+                    <line x1="38" y1="113" x2="405" y2="113" stroke="#475569" stroke-dasharray="3,3" stroke-width="1" />
+                    <text x="30" y="118" fill="#94a3b8" font-size="11" text-anchor="end" id="y-label-midhigh">33</text>
+
+                    <line x1="38" y1="176" x2="405" y2="176" stroke="#475569" stroke-dasharray="3,3" stroke-width="1" />
+                    <text x="30" y="181" fill="#94a3b8" font-size="11" text-anchor="end" id="y-label-midlow">27</text>
+
+                    <line x1="38" y1="240" x2="405" y2="240" stroke="#475569" stroke-dasharray="3,3" stroke-width="1" />
+                    <text x="30" y="245" fill="#94a3b8" font-size="11" text-anchor="end" id="y-label-low">21</text>
+
+                    <text x="10" y="145" fill="#cbd5e1" font-size="11" font-weight="600" transform="rotate(-90, 10, 145)" text-anchor="middle">氣溫 (°C)</text>
+
+                    <g id="chart-content"></g>
+                </svg>
+            </div>
+
+            <!-- 圖例 -->
+            <div class="flex items-center justify-center gap-6 mt-2 text-xs sm:text-sm text-slate-300">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 bg-sky-400 rounded-sm inline-block"></span>
+                    <span>最低氣溫</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 bg-rose-500 rounded-full inline-block"></span>
+                    <span>最高氣溫</span>
+                </div>
+            </div>
+
+            <!-- 底部預報更新時間 -->
+            <div class="mt-4 text-center text-xs sm:text-sm text-slate-400 border-t border-slate-700 pt-2" id="update-time-footer">
+                更新時間: 載入中...
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 5. 氣象衛星圖區                                             -->
+        <!-- ========================================================= -->
+        <section class="w-full bg-[#157472] rounded-2xl shadow-xl p-4 sm:p-6 border border-[#248f8c]">
+            <div class="flex items-center justify-center gap-3 sm:gap-5">
+                <div class="vertical-title text-base sm:text-lg font-bold text-teal-50 shrink-0 select-none">
+                    氣象衛星圖
+                </div>
+                <div class="flex-1 max-w-md flex justify-center">
+                    <img id="satellite-img" src="" alt="氣象衛星圖" class="w-full h-auto rounded-xl shadow-md border border-teal-200/30 object-contain" onerror="this.onerror=null;this.src='https://placehold.co/500x500/0f172a/94a3b8?text=Satellite+Image';">
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 6. 其他城市區                                               -->
+        <!-- ========================================================= -->
+        <section id="other-cities-section" class="w-full bg-[#157472] rounded-2xl shadow-xl p-4 sm:p-6 border border-[#248f8c]">
+            <!-- 頂行置中預測日期 -->
+            <div id="other-cities-date" class="text-center text-sm sm:text-base font-semibold text-teal-50 tracking-wide mb-3 sm:mb-4">
+                預測 --
+            </div>
+            <!-- 五個指定城市天氣卡片列表 -->
+            <div id="other-cities-grid" class="grid grid-cols-5 gap-2 sm:gap-3 text-center">
+                <!-- 動態渲染：東京、大阪、福岡、名古屋、沖繩 -->
+            </div>
+        </section>
+
+        <!-- 頁尾版權標註 -->
+        <footer class="w-full px-1 py-1 text-right text-xs text-slate-400">
+            @2026 By L.C.
+        </footer>
+    </div>
+
+    <script>
+        // =========================================================
+        // 數據源設定 (Google Apps Script Web App & 氣象衛星雲圖)
+        // =========================================================
+        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzrMMEDI2gCAlqu8xn9DoQQN3m38e6Johqns7pn-4zPWoY9mkI_fKbJfR_fPGyqPE62/exec";
+        const SATELLITE_BASE_URL = "https://cdn.dsmg.gov.mo/uploads/dsmg/satellite/IR/MTSAT10.jpeg";
+
+        // 離線與連線失敗備用資料
+        const fallbackData = {
+            updateTime: "2026-12-10 00:15",
+            realtime: {
+                icon: "https://cdn.dsmg.gov.mo/assets/icons/c02.png",
+                description: "多雲",
+                temperature: "19",
+                feelsLike: "和暖",
+                humidity: "85",
+                windDirection: "北",
+                windSpeed: "8.3",
+                windLevel: "三級"
+            },
+            uvi: {
+                icon: "https://cdn.dsmg.gov.mo/assets/uv/UVIndex00.jpg",
+                value: "0",
+                description: "低"
+            },
+            aqi: {
+                icon: "https://www.smg.gov.mo/icons/iqa/images/c_moderate.png",
+                quality: "普通"
+            },
+            stations: {
+                updateTime: "2026-12-10 00:15",
+                list: [
+                    { station: "外港", temperature: "19.2", feelsLike: "和暖", humidity: "84", rainfall: "0.0", windLevel: "三級風 • 溫和", windDirection: "北", windSpeed: "14.5" },
+                    { station: "大潭山", temperature: "18.5", feelsLike: "和暖", humidity: "86", rainfall: "0.0", windLevel: "三級風 • 溫和", windDirection: "北", windSpeed: "15.2" },
+                    { station: "紀念孫中山市政公園", temperature: "18.9", feelsLike: "和暖", humidity: "85", rainfall: "150.4", windLevel: "二級風 • 輕微", windDirection: "北", windSpeed: "8.3" }
+                ]
+            },
+            warnings: {
+                typhoon: "",
+                rainstorm: "",
+                monsoon: "",
+                thunderstorm: "",
+                stormsurge: "",
+                tempDrop: ""
+            },
+            situation: {
+                today: "一股東北季風正影響本澳天氣。氣溫顯著下降。多雲。間中有雨。晚間雨勢漸轉頻密。吹4至5級偏北風及有陣風。氣溫約為攝氏15至19度。相對濕度介乎百分之80至98之間。預測最高紫外線指數約為 3，級別屬於中等。",
+                tomorrow: "多雲。有驟雨及雨勢有時頗大。吹3至4級北至東北風。氣溫約為攝氏14至17度。相對濕度介乎百分之80至99之間。"
+            },
+            otherCities: {
+                forecastDate: "2026-12-11",
+                list: [
+                    { city: "東京", temperatureRange: "8-10", description: "雨", icon: "https://cdn.dsmg.gov.mo/assets/weather/c12.png" },
+                    { city: "大阪", temperatureRange: "10-12", description: "雨", icon: "https://cdn.dsmg.gov.mo/assets/weather/c12.png" },
+                    { city: "福岡", temperatureRange: "9-14", description: "雨", icon: "https://cdn.dsmg.gov.mo/assets/weather/c12.png" },
+                    { city: "名古屋", temperatureRange: "11-18", description: "雨", icon: "https://cdn.dsmg.gov.mo/assets/weather/c12.png" },
+                    { city: "沖繩", temperatureRange: "19-24", description: "晴", icon: "https://cdn.dsmg.gov.mo/assets/weather/c01.png" }
+                ]
+            },
+            data: [
+                { date: "12/10", week: "(四)", tmin: 15, tmax: 19, rhmin: 80, rhmax: 98, icon: "https://cdn.dsmg.gov.mo/assets/icons/c16.png" },
+                { date: "12/11", week: "(五)", tmin: 14, tmax: 17, rhmin: 80, rhmax: 99, icon: "https://cdn.dsmg.gov.mo/assets/icons/c16.png" },
+                { date: "12/12", week: "(六)", tmin: 15, tmax: 19, rhmin: 75, rhmax: 95, icon: "https://cdn.dsmg.gov.mo/assets/icons/c02.png" },
+                { date: "12/13", week: "(日)", tmin: 16, tmax: 21, rhmin: 70, rhmax: 90, icon: "https://cdn.dsmg.gov.mo/assets/icons/c02.png" },
+                { date: "12/14", week: "(一)", tmin: 17, tmax: 22, rhmin: 65, rhmax: 88, icon: "https://cdn.dsmg.gov.mo/assets/icons/c01.png" },
+                { date: "12/15", week: "(二)", tmin: 17, tmax: 22, rhmin: 65, rhmax: 85, icon: "https://cdn.dsmg.gov.mo/assets/icons/c01.png" },
+                { date: "12/16", week: "(三)", tmin: 18, tmax: 23, rhmin: 65, rhmax: 85, icon: "https://cdn.dsmg.gov.mo/assets/icons/c02.png" }
+            ]
+        };
+
+        // 氣象站切換狀態
+        let stationList = [];
+        let topStationIndex = 0;
+        let bottomStationIndex = 0;
+        let swipeBound = false;
+
+        // 頁面載入完成後啟動初始化
+        window.addEventListener('DOMContentLoaded', () => {
+            initSatelliteImage();
+            initWeatherApp();
+        });
+
+        /**
+         * 初始化並強制刷新最新氣象衛星雲圖 (加入時間戳防快取)
+         */
+        function initSatelliteImage() {
+            const imgEl = document.getElementById('satellite-img');
+            if (!imgEl) return;
+            const sep = SATELLITE_BASE_URL.includes('?') ? '&' : '?';
+            imgEl.src = `${SATELLITE_BASE_URL}${sep}t=${Date.now()}`;
+        }
+
+        /**
+         * 更新右上角資料來源狀態徽章
+         */
+        function setSourceBadge(text, isLive) {
+            const badge = document.getElementById('data-source-badge');
+            if (!badge) return;
+            badge.textContent = text;
+            badge.className = isLive
+                ? "text-[11px] px-2 py-0.5 rounded-full bg-emerald-950/60 text-emerald-200 border border-emerald-300/35 shrink-0"
+                : "text-[11px] px-2 py-0.5 rounded-full bg-amber-950/60 text-amber-200 border border-amber-300/35 shrink-0";
+        }
+
+        /**
+         * 安全組合 Web App JSON 請求網址
+         */
+        function buildWebAppUrl(rawUrl) {
+            const trimmed = (rawUrl || '').trim();
+            if (!trimmed || trimmed === "YOUR_APPS_SCRIPT_WEB_APP_URL_HERE") return "";
+            try {
+                const u = new URL(trimmed);
+                u.searchParams.set("type", "json");
+                u.searchParams.set("_t", String(Date.now()));
+                return u.toString();
+            } catch (e) {
+                const joiner = trimmed.includes("?") ? "&" : "?";
+                return `${trimmed}${joiner}type=json&_t=${Date.now()}`;
+            }
+        }
+
+        /**
+         * 解析 GAS 回傳的 JSON 字串或物件
+         */
+        function parseGasPayload(raw) {
+            if (!raw) return null;
+            if (typeof raw === "object") {
+                return raw.data && !Array.isArray(raw.data) && (raw.data.realtime || raw.data.stations || raw.data.situation)
+                    ? raw.data
+                    : raw;
+            }
+            const cleaned = String(raw).replace(/^\uFEFF/, "").trim();
+            try {
+                const obj = JSON.parse(cleaned);
+                if (obj && typeof obj === "object" && obj.data && !Array.isArray(obj.data) && (obj.data.realtime || obj.data.stations || obj.data.situation)) {
+                    return obj.data;
+                }
+                return obj;
+            } catch (e) {
+                const first = cleaned.indexOf("{");
+                const last = cleaned.lastIndexOf("}");
+                if (first !== -1 && last > first) {
+                    return JSON.parse(cleaned.slice(first, last + 1));
+                }
+                throw e;
+            }
+        }
+
+        /**
+         * 透過 fetch 從 Google Apps Script Web App 取得即時天氣 JSON
+         */
+        async function fetchFromWebApp(webAppUrl) {
+            const targetUrl = buildWebAppUrl(webAppUrl);
+            if (!targetUrl) throw new Error("未設定 APPS_SCRIPT_URL");
+
+            const response = await fetch(targetUrl, {
+                method: "GET",
+                mode: "cors",
+                redirect: "follow",
+                cache: "no-store"
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            const text = await response.text();
+            const parsed = parseGasPayload(text);
+            if (!parsed || typeof parsed !== "object") {
+                throw new Error("回傳非有效 JSON");
+            }
+            return parsed;
+        }
+
+        /**
+         * 啟動天氣應用程式：優先抓取 Web App，其次 GAS 內嵌環境，失敗時回退備用資料
+         */
+        function initWeatherApp() {
+            const hasUrl = APPS_SCRIPT_URL && APPS_SCRIPT_URL.trim() !== "" && APPS_SCRIPT_URL.trim() !== "YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
+
+            if (hasUrl) {
+                fetchFromWebApp(APPS_SCRIPT_URL)
+                    .then(data => handleResponse(data, true))
+                    .catch(err => {
+                        console.warn("Web App 讀取失敗，改用備用資料:", err);
+                        handleResponse(fallbackData, false);
+                    });
+                return;
+            }
+
+            if (typeof google !== 'undefined' && google.script && google.script.run) {
+                google.script.run
+                    .withSuccessHandler(res => {
+                        try {
+                            handleResponse(parseGasPayload(res) || fallbackData, true);
+                        } catch (e) {
+                            console.warn("解析 google.script.run 失敗:", e);
+                            handleResponse(fallbackData, false);
+                        }
+                    })
+                    .withFailureHandler(err => {
+                        console.warn("google.script.run 呼叫失敗:", err);
+                        handleResponse(fallbackData, false);
+                    })
+                    .getMacauWeatherData();
+                return;
+            }
+
+            handleResponse(fallbackData, false);
+        }
+
+        /**
+         * 正規化 GAS 回傳結構，確保各種欄位命名均能無縫對接
+         */
+        function normalizePayload(raw) {
+            const src = (raw && typeof raw === "object") ? raw : {};
+
+            // 1. 氣象站清單與更新時間
+            let rawStationsList = [];
+            let stationsUpdateTime = "";
+            if (Array.isArray(src.stations)) {
+                rawStationsList = src.stations;
+            } else if (src.stations && typeof src.stations === "object") {
+                rawStationsList = Array.isArray(src.stations.list)
+                    ? src.stations.list
+                    : (Array.isArray(src.stations.stations) ? src.stations.stations : []);
+                stationsUpdateTime = src.stations.updateTime || src.stations.sysPubdate || src.stations.pubDate || "";
+            } else if (Array.isArray(src.weatherStations)) {
+                rawStationsList = src.weatherStations;
+            }
+
+            const normalizedStationsList = rawStationsList.map(st => ({
+                station: st.station || st.stationName || st.stationname || st.name || "--",
+                temperature: st.temperature ?? st.temp ?? "",
+                feelsLike: st.feelsLike ?? st.feels_like ?? st.feelsLikeDescription ?? "",
+                humidity: st.humidity ?? st.rh ?? "",
+                rainfall: st.rainfall ?? st.rain ?? "",
+                windLevel: st.windLevel ?? st.wind_level ?? st.windScale ?? "",
+                windDirection: st.windDirection ?? st.wind_direction ?? st.windDir ?? "",
+                windSpeed: st.windSpeed ?? st.wind_speed ?? ""
+            }));
+
+            const updateTime = src.updateTime || stationsUpdateTime || fallbackData.updateTime;
+
+            // 2. 實時簡報 / UVI / AQI
+            const rtSrc = src.realtime || src.brief || src.current || {};
+            const realtime = {
+                icon: rtSrc.icon || rtSrc.iconUrl || rtSrc.IconURL || fallbackData.realtime.icon,
+                description: rtSrc.description || rtSrc.desc || rtSrc.iconDescription || fallbackData.realtime.description,
+                temperature: rtSrc.temperature ?? rtSrc.temp ?? fallbackData.realtime.temperature,
+                feelsLike: rtSrc.feelsLike ?? rtSrc.feels_like ?? fallbackData.realtime.feelsLike,
+                humidity: rtSrc.humidity ?? rtSrc.rh ?? fallbackData.realtime.humidity,
+                windDirection: rtSrc.windDirection ?? rtSrc.wind_direction ?? fallbackData.realtime.windDirection,
+                windSpeed: rtSrc.windSpeed ?? rtSrc.wind_speed ?? fallbackData.realtime.windSpeed,
+                windLevel: rtSrc.windLevel ?? rtSrc.wind_level ?? fallbackData.realtime.windLevel
+            };
+
+            const uviSrc = src.uvi || {};
+            const uvi = {
+                icon: (typeof uviSrc === "string" ? uviSrc : (uviSrc.icon || uviSrc.iconUrl || src.uviIcon || "")) || fallbackData.uvi.icon,
+                value: uviSrc.value ?? "",
+                description: uviSrc.description ?? ""
+            };
+
+            const aqiSrc = src.aqi || {};
+            const aqi = {
+                icon: (typeof aqiSrc === "string" ? aqiSrc : (aqiSrc.icon || aqiSrc.iconUrl || src.aqiIcon || "")) || fallbackData.aqi.icon,
+                quality: aqiSrc.quality ?? ""
+            };
+
+            // 3. 特別提示圖示 URL（加入熱帶氣旋 typhoon）
+            const warnSrc = src.warnings || src.alerts || {};
+            let warnings = {
+                typhoon: "",
+                rainstorm: "",
+                monsoon: "",
+                thunderstorm: "",
+                stormsurge: "",
+                tempDrop: ""
+            };
+            if (Array.isArray(warnSrc)) {
+                warnings._extraList = warnSrc
+                    .map(item => typeof item === "string" ? item : (item && (item.icon || item.iconUrl || item.url || "")))
+                    .filter(Boolean);
+            } else if (warnSrc && typeof warnSrc === "object") {
+                warnings = {
+                    typhoon: warnSrc.typhoon || warnSrc.Typhoon || warnSrc.tropicalCyclone || warnSrc.TropicalCyclone || "",
+                    rainstorm: warnSrc.rainstorm || warnSrc.Rainstorm || "",
+                    monsoon: warnSrc.monsoon || warnSrc.Monsoon || "",
+                    thunderstorm: warnSrc.thunderstorm || warnSrc.Thunderstorm || "",
+                    stormsurge: warnSrc.stormsurge || warnSrc.Stormsurge || "",
+                    tempDrop: warnSrc.tempDrop || warnSrc.tempdrop || warnSrc.tempDropAlert || ""
+                };
+            }
+
+            // 4. 今日與明日天氣概況
+            const sitSrc = src.situation || src.forecastSituation || src.overview || {};
+            const situation = {
+                today: (sitSrc.today ?? src.todaySituation ?? fallbackData.situation.today) || "",
+                tomorrow: (sitSrc.tomorrow ?? src.tomorrowSituation ?? fallbackData.situation.tomorrow) || ""
+            };
+
+            // 5. 其他城市天氣資訊
+            const otherCitiesSrc = src.otherCities || src.asiaWeather || {};
+            const otherCities = {
+                forecastDate: otherCitiesSrc.forecastDate || fallbackData.otherCities.forecastDate,
+                list: Array.isArray(otherCitiesSrc.list) && otherCitiesSrc.list.length > 0
+                    ? otherCitiesSrc.list
+                    : fallbackData.otherCities.list
+            };
+
+            // 6. 七日天氣預報陣列
+            const rawForecast = Array.isArray(src.data)
+                ? src.data
+                : (Array.isArray(src.forecast7d)
+                    ? src.forecast7d
+                    : (Array.isArray(src.forecast) ? src.forecast : []));
+
+            const forecastData = rawForecast.length > 0
+                ? rawForecast.map(d => ({
+                    date: d.date || d.validFor || "",
+                    week: d.week || d.dayOfWeek || "",
+                    tmin: Number(d.tmin ?? d.minTemp ?? d.tempMin),
+                    tmax: Number(d.tmax ?? d.maxTemp ?? d.tempMax),
+                    rhmin: d.rhmin ?? d.minRh ?? d.rhMin ?? "",
+                    rhmax: d.rhmax ?? d.maxRh ?? d.rhMax ?? "",
+                    icon: d.icon || d.iconUrl || d.IconURL || ""
+                })).filter(d => !Number.isNaN(d.tmin) && !Number.isNaN(d.tmax))
+                : fallbackData.data;
+
+            return {
+                updateTime,
+                stations: {
+                    updateTime: stationsUpdateTime || updateTime,
+                    list: normalizedStationsList.length > 0 ? normalizedStationsList : fallbackData.stations.list
+                },
+                realtime,
+                uvi,
+                aqi,
+                warnings,
+                situation,
+                otherCities,
+                data: forecastData.length > 0 ? forecastData : fallbackData.data
+            };
+        }
+
+        /**
+         * 格式化氣象站更新時間為: YYYY年MM月DD日 星期X HH:mm
+         */
+        function formatStationUpdateTime(timeStr) {
+            const weekNames = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+            const raw = (timeStr || "").trim();
+            const match = raw.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{2}))?/);
+            if (!match) return raw || "--";
+
+            const year = parseInt(match[1], 10);
+            const month = parseInt(match[2], 10);
+            const day = parseInt(match[3], 10);
+            const dt = new Date(year, month - 1, day);
+            const weekStr = weekNames[dt.getDay()] || "";
+
+            const mm = String(month).padStart(2, '0');
+            const dd = String(day).padStart(2, '0');
+            const hh = match[4] !== undefined ? String(parseInt(match[4], 10)).padStart(2, '0') : "";
+            const min = match[5] !== undefined ? String(parseInt(match[5], 10)).padStart(2, '0') : "";
+
+            const timePart = (hh && min) ? ` ${hh}:${min}` : "";
+            return `${year}年${mm}月${dd}日 ${weekStr}${timePart}`;
+        }
+
+        /**
+         * 格式化其他城市預測日期為: 預測 YYYY年MM月DD日
+         */
+        function formatOtherCitiesForecastDate(dateStr) {
+            const raw = (dateStr || "").trim();
+            const match = raw.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+            if (!match) return raw ? `預測 ${raw}` : "預測 --";
+
+            const year = parseInt(match[1], 10);
+            const mm = String(parseInt(match[2], 10)).padStart(2, '0');
+            const dd = String(parseInt(match[3], 10)).padStart(2, '0');
+            return `預測 ${year}年${mm}月${dd}日`;
+        }
+
+        /**
+         * 統一分發並容錯渲染各個區塊
+         */
+        function handleResponse(rawPayload, isLive = true) {
+            const payload = normalizePayload(rawPayload);
+            setSourceBadge(isLive ? "即時資料" : "備用資料", isLive);
+
+            try { renderCurrentWeatherSection(payload); } catch (e) { console.error("渲染即時天氣區失敗:", e); }
+            try { renderWarningsSection(payload.warnings); } catch (e) { console.error("渲染特別提示區失敗:", e); }
+            try { renderSituationSection(payload.situation); } catch (e) { console.error("渲染天氣概況區失敗:", e); }
+            try { renderChart(payload.data); } catch (e) { console.error("渲染七日天氣預報圖表失敗:", e); }
+            try { renderOtherCitiesSection(payload.otherCities); } catch (e) { console.error("渲染其他城市區失敗:", e); }
+
+            document.getElementById('update-time-footer').textContent = `更新時間: ${payload.updateTime}`;
+            initSatelliteImage();
+        }
+
+        /**
+         * 渲染第 1 區：即時天氣區（左欄實時簡報 + 右欄雙氣象站 Panel）
+         */
+        function renderCurrentWeatherSection(payload) {
+            const stUpdateRaw = (payload.stations && payload.stations.updateTime) || payload.updateTime;
+            document.getElementById('station-update-time').textContent = formatStationUpdateTime(stUpdateRaw);
+
+            const rt = payload.realtime || {};
+            if (rt.icon) document.getElementById('current-weather-icon').src = rt.icon;
+            document.getElementById('current-weather-desc').textContent = rt.description || '--';
+
+            if (payload.uvi && payload.uvi.icon) {
+                document.getElementById('current-uvi-icon').src = payload.uvi.icon;
+            }
+            if (payload.aqi && payload.aqi.icon) {
+                document.getElementById('current-aqi-icon').src = payload.aqi.icon;
+            }
+
+            stationList = (payload.stations && Array.isArray(payload.stations.list) && payload.stations.list.length > 0)
+                ? payload.stations.list
+                : fallbackData.stations.list;
+
+            // 上方預設「外港」，下方預設「大潭山」
+            const topIdx = stationList.findIndex(item => (item.station || '').includes('外港'));
+            const bottomIdx = stationList.findIndex(item => (item.station || '').includes('大潭山'));
+
+            topStationIndex = topIdx >= 0 ? topIdx : 0;
+            bottomStationIndex = bottomIdx >= 0 ? bottomIdx : (stationList.length > 1 ? 1 : 0);
+
+            updateStationPanel('top', stationList[topStationIndex]);
+            updateStationPanel('bottom', stationList[bottomStationIndex]);
+            bindPanelSwipeEvents();
+        }
+
+        function formatNumberDisplay(val) {
+            if (val === undefined || val === null || String(val).trim() === "") return "--";
+            const num = Number(val);
+            return !Number.isNaN(num) ? String(num) : String(val);
+        }
+
+        function formatRainfallDisplay(val) {
+            if (val === undefined || val === null || String(val).trim() === "") return "--mm";
+            const str = String(val).trim();
+            return /mm$/i.test(str) ? str : `${str}mm`;
+        }
+
+        function formatWindSpeedDisplay(val) {
+            if (val === undefined || val === null || String(val).trim() === "") return "-- km/h";
+            const str = String(val).trim();
+            return /km\/h$/i.test(str) ? str : `${str} km/h`;
+        }
+
+        /**
+         * 更新單個氣象站 Panel 數值
+         */
+        function updateStationPanel(position, stationData) {
+            if (!stationData) return;
+            const prefix = position === 'top' ? 'top-station' : 'bottom-station';
+
+            document.getElementById(`${prefix}-name`).textContent = stationData.station || '--';
+            document.getElementById(`${prefix}-temp`).textContent = formatNumberDisplay(stationData.temperature);
+            document.getElementById(`${prefix}-feels`).textContent = stationData.feelsLike || '--';
+            document.getElementById(`${prefix}-rh`).textContent = formatNumberDisplay(stationData.humidity);
+            document.getElementById(`${prefix}-rain`).textContent = formatRainfallDisplay(stationData.rainfall);
+            document.getElementById(`${prefix}-wind-level`).textContent = stationData.windLevel || '--';
+            document.getElementById(`${prefix}-wind-dir`).textContent = stationData.windDirection || '--';
+            document.getElementById(`${prefix}-wind-speed`).textContent = formatWindSpeedDisplay(stationData.windSpeed);
+        }
+
+        /**
+         * 首尾循環切換氣象站
+         */
+        function cycleStation(position, delta) {
+            if (!stationList || stationList.length === 0) return;
+            const len = stationList.length;
+            if (position === 'top') {
+                topStationIndex = (topStationIndex + delta + len) % len;
+                updateStationPanel('top', stationList[topStationIndex]);
+            } else {
+                bottomStationIndex = (bottomStationIndex + delta + len) % len;
+                updateStationPanel('bottom', stationList[bottomStationIndex]);
+            }
+        }
+
+        /**
+         * 綁定兩個氣象站 Panel 的獨立手勢觸控與滑鼠拖曳事件
+         */
+        function bindPanelSwipeEvents() {
+            if (swipeBound) return;
+            swipeBound = true;
+            setupSingleSwipe('station-panel-top', 'top');
+            setupSingleSwipe('station-panel-bottom', 'bottom');
+        }
+
+        function setupSingleSwipe(elementId, position) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+
+            let startX = 0;
+            let isDragging = false;
+            const threshold = 32;
+
+            el.addEventListener('touchstart', (e) => {
+                if (e.touches && e.touches.length === 1) {
+                    startX = e.touches[0].clientX;
+                    isDragging = true;
+                }
+            }, { passive: true });
+
+            el.addEventListener('touchend', (e) => {
+                if (!isDragging) return;
+                isDragging = false;
+                const endX = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientX : startX;
+                const diffX = endX - startX;
+                if (Math.abs(diffX) >= threshold) {
+                    cycleStation(position, diffX < 0 ? 1 : -1);
+                }
+            }, { passive: true });
+
+            el.addEventListener('mousedown', (e) => {
+                startX = e.clientX;
+                isDragging = true;
+            });
+
+            window.addEventListener('mouseup', (e) => {
+                if (!isDragging) return;
+                isDragging = false;
+                const diffX = e.clientX - startX;
+                if (Math.abs(diffX) >= threshold) {
+                    cycleStation(position, diffX < 0 ? 1 : -1);
+                }
+            });
+        }
+
+        /**
+         * 渲染第 2 區：特別提示區（加入檢查熱帶氣旋警告圖像 URL，無有效圖示則隱藏整個區塊）
+         */
+        function renderWarningsSection(warningsObj) {
+            const sectionEl = document.getElementById('warnings-section');
+            const containerEl = document.getElementById('warnings-container');
+            containerEl.innerHTML = '';
+
+            if (!warningsObj || typeof warningsObj !== 'object') {
+                sectionEl.classList.add('hidden');
+                return;
+            }
+
+            let validUrls = [];
+            if (Array.isArray(warningsObj._extraList)) {
+                validUrls = warningsObj._extraList.map(u => String(u).trim()).filter(Boolean);
+            } else {
+                const keys = ['typhoon', 'rainstorm', 'monsoon', 'thunderstorm', 'stormsurge', 'tempDrop'];
+                validUrls = keys.map(k => (warningsObj[k] || '').trim()).filter(Boolean);
+            }
+
+            if (validUrls.length === 0) {
+                sectionEl.classList.add('hidden');
+                return;
+            }
+
+            validUrls.forEach(url => {
+                const img = document.createElement('img');
+                img.src = url;
+                img.alt = "特別提示";
+                img.className = "h-12 sm:h-14 w-auto object-contain rounded-lg shadow-md bg-white/90 p-1";
+                img.onerror = () => {
+                    img.remove();
+                    if (containerEl.children.length === 0) {
+                        sectionEl.classList.add('hidden');
+                    }
+                };
+                containerEl.appendChild(img);
+            });
+
+            sectionEl.classList.remove('hidden');
+        }
+
+        /**
+         * 渲染第 3 區：天氣概況區（移除換行符號）
+         */
+        function renderSituationSection(situationObj) {
+            const sit = situationObj || fallbackData.situation;
+            const todayText = ((sit && sit.today) || "").replace(/[\r\n]+/g, "").trim();
+            const tomorrowText = ((sit && sit.tomorrow) || "").replace(/[\r\n]+/g, "").trim();
+
+            document.getElementById('situation-today').textContent = todayText || "--";
+            document.getElementById('situation-tomorrow').textContent = tomorrowText || "--";
+        }
+
+        /**
+         * 渲染第 4 區：七日天氣預報 SVG 雙折線圖表
+         */
+        function renderChart(data) {
+            const chartContent = document.getElementById('chart-content');
+            chartContent.innerHTML = '';
+
+            let allTemps = [];
+            data.forEach(d => {
+                if (typeof d.tmin === 'number' && !Number.isNaN(d.tmin)) allTemps.push(d.tmin);
+                if (typeof d.tmax === 'number' && !Number.isNaN(d.tmax)) allTemps.push(d.tmax);
+            });
+
+            let rawMax = allTemps.length ? Math.max(...allTemps) : 25;
+            let rawMin = allTemps.length ? Math.min(...allTemps) : 15;
+
+            let yMinVal = Math.max(0, Math.floor(rawMin - 0.5));
+            let yMaxVal = Math.ceil(rawMax + 3);
+
+            while ((yMaxVal - yMinVal) % 3 !== 0) {
+                yMaxVal++;
+            }
+
+            let step = (yMaxVal - yMinVal) / 3;
+
+            document.getElementById('y-label-high').textContent = Math.round(yMaxVal);
+            document.getElementById('y-label-midhigh').textContent = Math.round(yMaxVal - step);
+            document.getElementById('y-label-midlow').textContent = Math.round(yMinVal + step);
+            document.getElementById('y-label-low').textContent = Math.round(yMinVal);
+
+            const minY = 240;
+            const maxY = 50;
+
+            function getTempY(temp) {
+                return minY - ((temp - yMinVal) / (yMaxVal - yMinVal)) * (minY - maxY);
+            }
+
+            const xCoords = [48, 107, 166, 225, 284, 343, 402];
+            let highPoints = [];
+            let lowPoints = [];
+
+            data.forEach((item, index) => {
+                const x = xCoords[index] || (48 + index * 59);
+                const yHigh = getTempY(item.tmax);
+                const yLow = getTempY(item.tmin);
+
+                highPoints.push(`${x},${yHigh}`);
+                lowPoints.push(`${x},${yLow}`);
+
+                // 天氣圖示（白底圓角方框）
+                if (item.icon) {
+                    const iconSize = 25.5;
+                    const iconY = yHigh - 75;
+
+                    const bgRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                    bgRect.setAttribute("x", x - (iconSize / 2) - 3);
+                    bgRect.setAttribute("y", iconY - 3);
+                    bgRect.setAttribute("width", iconSize + 6);
+                    bgRect.setAttribute("height", iconSize + 6);
+                    bgRect.setAttribute("rx", "8");
+                    bgRect.setAttribute("ry", "8");
+                    bgRect.setAttribute("fill", "#ffffff");
+                    bgRect.setAttribute("stroke", "#f1f5f9");
+                    bgRect.setAttribute("stroke-width", "1");
+                    chartContent.appendChild(bgRect);
+
+                    const img = document.createElementNS("http://www.w3.org/2000/svg", "image");
+                    img.setAttributeNS("http://www.w3.org/1999/xlink", "href", item.icon);
+                    img.setAttribute("x", x - (iconSize / 2));
+                    img.setAttribute("y", iconY);
+                    img.setAttribute("width", iconSize);
+                    img.setAttribute("height", iconSize);
+                    chartContent.appendChild(img);
+                }
+
+                // 最高氣溫數字
+                const highText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                highText.setAttribute("x", x);
+                highText.setAttribute("y", yHigh - 10);
+                highText.setAttribute("fill", "#ffffff");
+                highText.setAttribute("font-size", "13");
+                highText.setAttribute("font-weight", "600");
+                highText.setAttribute("text-anchor", "middle");
+                highText.textContent = item.tmax;
+                chartContent.appendChild(highText);
+
+                // 最低氣溫數字
+                const lowText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                lowText.setAttribute("x", x);
+                lowText.setAttribute("y", yLow - 10);
+                lowText.setAttribute("fill", "#ffffff");
+                lowText.setAttribute("font-size", "13");
+                lowText.setAttribute("font-weight", "600");
+                lowText.setAttribute("text-anchor", "middle");
+                lowText.textContent = item.tmin;
+                chartContent.appendChild(lowText);
+
+                // 日期
+                const dateText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                dateText.setAttribute("x", x);
+                dateText.setAttribute("y", 262);
+                dateText.setAttribute("fill", "#ffffff");
+                dateText.setAttribute("font-size", "12");
+                dateText.setAttribute("font-weight", "500");
+                dateText.setAttribute("text-anchor", "middle");
+                dateText.textContent = item.date;
+                chartContent.appendChild(dateText);
+
+                // 星期
+                const weekText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                weekText.setAttribute("x", x);
+                weekText.setAttribute("y", 277);
+                weekText.setAttribute("fill", "#cbd5e1");
+                weekText.setAttribute("font-size", "11");
+                weekText.setAttribute("text-anchor", "middle");
+                weekText.textContent = item.week;
+                chartContent.appendChild(weekText);
+
+                // 三行式高低相對濕度
+                if (item.rhmin !== "" || item.rhmax !== "") {
+                    const rhMaxText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                    rhMaxText.setAttribute("x", x);
+                    rhMaxText.setAttribute("y", 298);
+                    rhMaxText.setAttribute("fill", "#38bdf8");
+                    rhMaxText.setAttribute("font-size", "12");
+                    rhMaxText.setAttribute("font-weight", "600");
+                    rhMaxText.setAttribute("text-anchor", "middle");
+                    rhMaxText.textContent = `${item.rhmax}%`;
+                    chartContent.appendChild(rhMaxText);
+
+                    const rhSepText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                    rhSepText.setAttribute("x", x);
+                    rhSepText.setAttribute("y", 312);
+                    rhSepText.setAttribute("fill", "#64748b");
+                    rhSepText.setAttribute("font-size", "10");
+                    rhSepText.setAttribute("text-anchor", "middle");
+                    rhSepText.textContent = "|";
+                    chartContent.appendChild(rhSepText);
+
+                    const rhMinText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                    rhMinText.setAttribute("x", x);
+                    rhMinText.setAttribute("y", 326);
+                    rhMinText.setAttribute("fill", "#94a3b8");
+                    rhMinText.setAttribute("font-size", "12");
+                    rhMinText.setAttribute("font-weight", "500");
+                    rhMinText.setAttribute("text-anchor", "middle");
+                    rhMinText.textContent = `${item.rhmin}%`;
+                    chartContent.appendChild(rhMinText);
+                }
+            });
+
+            // 最高氣溫紅色折線與圓點
+            const highPolyline = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+            highPolyline.setAttribute("points", highPoints.join(" "));
+            highPolyline.setAttribute("fill", "none");
+            highPolyline.setAttribute("stroke", "#f43f5e");
+            highPolyline.setAttribute("stroke-width", "3");
+            chartContent.appendChild(highPolyline);
+
+            data.forEach((item, index) => {
+                const x = xCoords[index] || (48 + index * 59);
+                const yHigh = getTempY(item.tmax);
+                const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                circle.setAttribute("cx", x);
+                circle.setAttribute("cy", yHigh);
+                circle.setAttribute("r", "5");
+                circle.setAttribute("fill", "#f43f5e");
+                chartContent.appendChild(circle);
+            });
+
+            // 最低氣溫藍色折線與方塊
+            const lowPolyline = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+            lowPolyline.setAttribute("points", lowPoints.join(" "));
+            lowPolyline.setAttribute("fill", "none");
+            lowPolyline.setAttribute("stroke", "#38bdf8");
+            lowPolyline.setAttribute("stroke-width", "3");
+            chartContent.appendChild(lowPolyline);
+
+            data.forEach((item, index) => {
+                const x = xCoords[index] || (48 + index * 59);
+                const yLow = getTempY(item.tmin);
+                const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                rect.setAttribute("x", x - 4);
+                rect.setAttribute("y", yLow - 4);
+                rect.setAttribute("width", "8");
+                rect.setAttribute("height", "8");
+                rect.setAttribute("fill", "#38bdf8");
+                chartContent.appendChild(rect);
+            });
+        }
+
+        /**
+         * 渲染第 6 區：其他城市區（展示東京、大阪、福岡、名古屋、沖繩天氣資訊）
+         */
+        function renderOtherCitiesSection(otherCitiesObj) {
+            const dataObj = otherCitiesObj || fallbackData.otherCities;
+            const dateEl = document.getElementById('other-cities-date');
+            const gridEl = document.getElementById('other-cities-grid');
+
+            dateEl.textContent = formatOtherCitiesForecastDate(dataObj.forecastDate);
+            gridEl.innerHTML = '';
+
+            const targetCities = ["東京", "大阪", "福岡", "名古屋", "沖繩"];
+            const sourceList = Array.isArray(dataObj.list) ? dataObj.list : [];
+
+            targetCities.forEach(cityName => {
+                const matched = sourceList.find(item => (item.city || '').trim() === cityName) || {
+                    city: cityName,
+                    temperatureRange: "--",
+                    description: "--",
+                    icon: ""
+                };
+
+                const tempDisplay = matched.temperatureRange
+                    ? (matched.temperatureRange.includes("°C") ? matched.temperatureRange : `${matched.temperatureRange}°C`)
+                    : "--";
+
+                const card = document.createElement('div');
+                card.className = "flex flex-col items-center justify-between bg-[#105f5d]/70 rounded-xl py-2.5 px-1 sm:px-2 border border-teal-300/20";
+
+                // 城市名稱
+                const nameEl = document.createElement('div');
+                nameEl.className = "text-xs sm:text-sm font-bold text-white tracking-wide mb-2";
+                nameEl.textContent = cityName;
+                card.appendChild(nameEl);
+
+                // 白底圓角方形天氣圖示
+                const iconWrapper = document.createElement('div');
+                iconWrapper.className = "w-11 h-11 sm:w-14 sm:h-14 bg-white rounded-xl shadow-sm flex items-center justify-center p-1.5 mb-2";
+                if (matched.icon) {
+                    const img = document.createElement('img');
+                    img.src = matched.icon;
+                    img.alt = matched.description || cityName;
+                    img.className = "w-full h-full object-contain";
+                    iconWrapper.appendChild(img);
+                }
+                card.appendChild(iconWrapper);
+
+                // 溫度範圍 (如: 8-10°C)
+                const tempEl = document.createElement('div');
+                tempEl.className = "text-xs sm:text-sm font-semibold text-teal-50 whitespace-nowrap";
+                tempEl.textContent = tempDisplay;
+                card.appendChild(tempEl);
+
+                // 天氣狀況 (如: 雨)
+                const descEl = document.createElement('div');
+                descEl.className = "text-[11px] sm:text-xs text-teal-100/90 mt-0.5 truncate max-w-full";
+                descEl.textContent = matched.description || "--";
+                card.appendChild(descEl);
+
+                gridEl.appendChild(card);
+            });
+        }
+    </script>
+</body>
+</html>
