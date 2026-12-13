@@ -110,7 +110,7 @@
                             </div>
                             <!-- 風速級別 + 風向 + 風速 -->
                             <div class="flex flex-col items-center justify-center leading-tight">
-                                <span id="top-station-wind-level" class="text-[11px] sm:text-xs text-teal-100/90 font-medium truncate max-w-full">--</span>
+                                <span id="top-station-wind-level" class="text-[12px] sm:text-xs text-teal-100/90 font-medium truncate max-w-full">--</span>
                                 <span id="top-station-wind-dir" class="text-s sm:text-base font-bold text-white my-0.5 truncate max-w-full">--</span>
                                 <span id="top-station-wind-speed" class="text-xs sm:text-sm text-teal-50 font-medium whitespace-nowrap">-- km/h</span>
                             </div>
@@ -146,7 +146,7 @@
                             </div>
                             <!-- 風速級別 + 風向 + 風速 -->
                             <div class="flex flex-col items-center justify-center leading-tight">
-                                <span id="bottom-station-wind-level" class="text-[11px] sm:text-xs text-teal-100/90 font-medium truncate max-w-full">--</span>
+                                <span id="bottom-station-wind-level" class="text-[12px] sm:text-xs text-teal-100/90 font-medium truncate max-w-full">--</span>
                                 <span id="bottom-station-wind-dir" class="text-s sm:text-base font-bold text-white my-0.5 truncate max-w-full">--</span>
                                 <span id="bottom-station-wind-speed" class="text-xs sm:text-sm text-teal-50 font-medium whitespace-nowrap">-- km/h</span>
                             </div>
@@ -277,7 +277,7 @@
                 humidity: "85",
                 windDirection: "北",
                 windSpeed: "8.3",
-                windLevel: "三級"
+                windLevel: "3級"
             },
             uvi: {
                 icon: "https://cdn.dsmg.gov.mo/assets/uv/UVIndex00.jpg",
@@ -291,9 +291,9 @@
             stations: {
                 updateTime: "2026-12-10 00:15",
                 list: [
-                    { station: "外港", temperature: "19.2", feelsLike: "和暖", humidity: "84", rainfall: "0.0", windLevel: "三級風 • 溫和", windDirection: "北", windSpeed: "14.5" },
-                    { station: "大潭山", temperature: "18.5", feelsLike: "和暖", humidity: "86", rainfall: "0.0", windLevel: "三級風 • 溫和", windDirection: "北", windSpeed: "15.2" },
-                    { station: "紀念孫中山市政公園", temperature: "18.9", feelsLike: "和暖", humidity: "85", rainfall: "150.4", windLevel: "二級風 • 輕微", windDirection: "北", windSpeed: "8.3" }
+                    { station: "外港", temperature: "19.2", feelsLike: "和暖", humidity: "84", rainfall: "0.0", windLevel: "3級風", windDirection: "北", windSpeed: "14.5" },
+                    { station: "大潭山", temperature: "18.5", feelsLike: "和暖", humidity: "86", rainfall: "0.0", windLevel: "3級風", windDirection: "北", windSpeed: "15.2" },
+                    { station: "紀念孫中山市政公園", temperature: "18.9", feelsLike: "和暖", humidity: "85", rainfall: "150.4", windLevel: "2級風", windDirection: "北", windSpeed: "8.3" }
                 ]
             },
             warnings: {
@@ -736,7 +736,7 @@
                 "非常嚴寒": "#677BFF"
             };
             const key = String(feelsLikeText || "").trim();
-            return colorMap[key] || "#f59e0b";
+            return colorMap[key] || "#105f5d";
         }
 
         /**
