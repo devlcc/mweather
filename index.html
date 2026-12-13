@@ -69,12 +69,12 @@
                     </div>
 
                     <!-- UV 圖示 -->
-                    <div class="w-10 h-10 sm:w-14 sm:h-14 rounded-lg overflow-hidden shadow-sm bg-slate-900/25 flex items-center justify-center my-1.5">
+                    <div class="w-10 h-10 sm:w-13 sm:h-13 rounded-lg overflow-hidden shadow-sm bg-slate-900/25 flex items-center justify-center my-1.5">
                         <img id="current-uvi-icon" src="https://cdn.dsmg.gov.mo/assets/uv/UVIndex00.jpg" alt="紫外線指數" class="w-full h-full object-contain">
                     </div>
 
                     <!-- 空氣質量圖示 -->
-                    <div class="w-10 h-10 sm:w-14 sm:h-14 rounded-lg overflow-hidden shadow-sm bg-black flex items-center justify-center">
+                    <div class="w-10 h-10 sm:w-13 sm:h-13 rounded-lg overflow-hidden shadow-sm bg-black flex items-center justify-center">
                         <img id="current-aqi-icon" src="https://www.smg.gov.mo/icons/iqa/images/c_moderate.png" alt="空氣質量指數" class="w-full h-full object-contain">
                     </div>
                 </div>
@@ -84,7 +84,7 @@
                     <!-- 上方 Panel（預設：外港） -->
                     <div id="station-panel-top" class="swipe-panel bg-[#105f5d]/85 hover:bg-[#105f5d] transition-colors rounded-xl p-2 sm:p-3.5 border border-teal-300/25 shadow-inner" title="左右滑動切換氣象站">
                         <div class="flex justify-center mb-1.5">
-                            <span id="top-station-name" class="px-4 py-0.5 bg-[#f59e0b] text-slate-950 font-bold text-xs sm:text-sm rounded-full shadow-sm">
+                            <span id="top-station-name" class="px-4 py-0.5 bg-[#9cf0ee] text-slate-950 font-bold text-xs sm:text-sm rounded-full shadow-sm">
                                 外港
                             </span>
                         </div>
@@ -95,7 +95,7 @@
                                     <span id="top-station-temp" class="text-4xl sm:text-3xl font-bold text-white">--</span>
                                     <span class="text-xs sm:text-sm text-teal-100 ml-0.5">°C</span>
                                 </div>
-                                <span id="top-station-feels" class="mt-1 text-xs sm:text-sm text-teal-50 font-medium truncate max-w-full">--</span>
+                                <span id="top-station-feels" class="mt-1 text-xs sm:text-sm font-medium truncate max-w-full bg-[#f59e0b] rounded-full shadow-sm text-black px-3">--</span>
                             </div>
                             <!-- 濕度 + 雨量 -->
                             <div class="flex flex-col items-center justify-center border-x border-teal-200/30 px-1">
@@ -109,7 +109,7 @@
                                 <span id="top-station-rain" class="mt-1 text-xs sm:text-sm text-teal-50 font-medium whitespace-nowrap">雨: --mm</span>
                             </div>
                             <!-- 風速級別 + 風向 + 風速 -->
-                            <div class="flex flex-col items-center justify-center">
+                            <div class="flex flex-col items-center justify-center leading-tight">
                                 <span id="top-station-wind-level" class="text-[11px] sm:text-xs text-teal-100/90 font-medium truncate max-w-full">--</span>
                                 <span id="top-station-wind-dir" class="text-s sm:text-base font-bold text-white my-0.5 truncate max-w-full">--</span>
                                 <span id="top-station-wind-speed" class="text-xs sm:text-sm text-teal-50 font-medium whitespace-nowrap">-- km/h</span>
@@ -120,7 +120,7 @@
                     <!-- 下方 Panel（預設：大潭山） -->
                     <div id="station-panel-bottom" class="swipe-panel bg-[#105f5d]/85 hover:bg-[#105f5d] transition-colors rounded-xl p-2 sm:p-3.5 border border-teal-300/25 shadow-inner" title="左右滑動切換氣象站">
                         <div class="flex justify-center mb-1.5">
-                            <span id="bottom-station-name" class="px-4 py-0.5 bg-[#f59e0b] text-slate-950 font-bold text-xs sm:text-sm rounded-full shadow-sm">
+                            <span id="bottom-station-name" class="px-4 py-0.5 bg-[#9cf0ee] text-slate-950 font-bold text-xs sm:text-sm rounded-full shadow-sm">
                                 大潭山
                             </span>
                         </div>
@@ -131,7 +131,7 @@
                                     <span id="bottom-station-temp" class="text-4xl sm:text-3xl font-bold text-white">--</span>
                                     <span class="text-xs sm:text-sm text-teal-100 ml-0.5">°C</span>
                                 </div>
-                                <span id="bottom-station-feels" class="mt-1 text-xs sm:text-sm text-teal-50 font-medium truncate max-w-full">--</span>
+                                <span id="bottom-station-feels" class="mt-1 text-xs sm:text-sm font-medium truncate max-w-full bg-[#f59e0b] rounded-full shadow-sm text-black px-3">--</span>
                             </div>
                             <!-- 濕度 + 雨量 -->
                             <div class="flex flex-col items-center justify-center border-x border-teal-200/30 px-1">
@@ -145,7 +145,7 @@
                                 <span id="bottom-station-rain" class="mt-1 text-xs sm:text-sm text-teal-50 font-medium whitespace-nowrap">雨: --mm</span>
                             </div>
                             <!-- 風速級別 + 風向 + 風速 -->
-                            <div class="flex flex-col items-center justify-center">
+                            <div class="flex flex-col items-center justify-center leading-tight">
                                 <span id="bottom-station-wind-level" class="text-[11px] sm:text-xs text-teal-100/90 font-medium truncate max-w-full">--</span>
                                 <span id="bottom-station-wind-dir" class="text-s sm:text-base font-bold text-white my-0.5 truncate max-w-full">--</span>
                                 <span id="bottom-station-wind-speed" class="text-xs sm:text-sm text-teal-50 font-medium whitespace-nowrap">-- km/h</span>
@@ -170,12 +170,12 @@
         <section class="w-full bg-[#157472] rounded-2xl shadow-xl p-4 sm:p-6 border border-[#248f8c] space-y-3">
             <!-- 今日天氣概況 -->
             <div class="text-sm sm:text-sm leading-relaxed text-teal-50">
-                <span class="inline-block px-2 py-0.5 mr-1.5 bg-[#f59e0b] text-slate-950 font-bold rounded-full align-baseline">今日</span>
+                <span class="inline-block px-2 py-0.5 mr-1.5 bg-[#9cf0ee] text-slate-950 font-bold rounded-full align-baseline">今日</span>
                 <span id="situation-today">載入中...</span>
             </div>
             <!-- 明日天氣概況 -->
             <div class="text-sm sm:text-sm leading-relaxed text-teal-50">
-                <span class="inline-block px-2 py-0.5 mr-1.5 bg-[#f59e0b] text-slate-950 font-bold rounded-full align-baseline">明日</span>
+                <span class="inline-block px-2 py-0.5 mr-1.5 bg-[#9cf0ee] text-slate-950 font-bold rounded-full align-baseline">明日</span>
                 <span id="situation-tomorrow">載入中...</span>
             </div>
         </section>
@@ -721,6 +721,25 @@
         }
 
         /**
+         * 根據體感文字取得對應的背景顏色
+         */
+        function getFeelsLikeBgColor(feelsLikeText) {
+            const colorMap = {
+                "非常酷熱": "#EB0000",
+                "酷熱": "#F05600",
+                "炎熱": "#FF852F",
+                "溫暖": "#FFAC1D",
+                "和暖": "#E2D928",
+                "清涼": "#55B900",
+                "寒冷": "#05BBFF",
+                "嚴寒": "#418DFF",
+                "非常嚴寒": "#677BFF"
+            };
+            const key = String(feelsLikeText || "").trim();
+            return colorMap[key] || "#f59e0b";
+        }
+
+        /**
          * 更新單個氣象站 Panel 數值
          */
         function updateStationPanel(position, stationData) {
@@ -729,7 +748,9 @@
 
             document.getElementById(`${prefix}-name`).textContent = stationData.station || '--';
             document.getElementById(`${prefix}-temp`).textContent = formatNumberDisplay(stationData.temperature);
-            document.getElementById(`${prefix}-feels`).textContent = stationData.feelsLike || '--';
+            const feelsEl = document.getElementById(`${prefix}-feels`);
+            feelsEl.textContent = stationData.feelsLike || '--';
+            feelsEl.style.backgroundColor = getFeelsLikeBgColor(stationData.feelsLike);
             document.getElementById(`${prefix}-rh`).textContent = formatNumberDisplay(stationData.humidity);
             document.getElementById(`${prefix}-rain`).textContent = formatRainfallDisplay(stationData.rainfall);
             document.getElementById(`${prefix}-wind-level`).textContent = stationData.windLevel || '--';
